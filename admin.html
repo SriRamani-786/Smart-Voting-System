@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Admin Panel — SmartVote</title>
+<link rel="stylesheet" href="../css/style.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><div class="brand-icon">🗳</div><span>Smart<b>Vote</b></span></div>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="register.html">Register</a>
+    <a href="vote.html">Vote</a>
+    <a href="results.html">Results</a>
+    <a href="admin.html" class="active">Admin</a>
+  </div>
+  <div class="demo-badge">🎓 College Demo</div>
+</nav>
+
+<div class="page-header">
+  <h1>Admin Panel</h1>
+  <p>Election management — voter records, vote logs, system controls</p>
+</div>
+
+<div style="padding:1.5rem 3rem;">
+
+  <!-- Login gate -->
+  <div id="loginGate" style="max-width:360px;">
+    <div class="section-title">Admin Login</div>
+    <div class="alert info" style="margin-bottom:1rem;">Demo credentials: <strong>admin</strong> / <strong>admin123</strong></div>
+    <div class="form-group"><label>Username</label><input type="text" id="adminUser" placeholder="admin"/></div>
+    <div class="form-group"><label>Password</label><input type="password" id="adminPass" placeholder="admin123"/></div>
+    <div id="login-alert"></div>
+    <button class="btn-submit" onclick="doLogin()">Login →</button>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="adminDash" style="display:none;">
+
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:2rem;">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">REGISTERED VOTERS</div>
+        <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--accent);" id="stat-reg">0</div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">VOTES CAST</div>
+        <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--green);" id="stat-votes">0</div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">VOTED</div>
+        <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--amber);" id="stat-voted">0</div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">NOT VOTED</div>
+        <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--red);" id="stat-pending">0</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('voters',this)">👥 Voters</button>
+      <button class="tab-btn" onclick="switchTab('votes',this)">🗳 Vote Logs</button>
+      <button class="tab-btn" onclick="switchTab('system',this)">⚙ System</button>
+    </div>
+
+    <!-- Voters Tab -->
+    <div class="tab-pane active" id="tab-voters">
+      <div style="overflow:auto;">
+        <table class="admin-table" id="votersTable">
+          <thead><tr>
+            <th>Voter ID</th><th>Name</th><th>Constituency</th><th>DOB</th><th>Face</th><th>Status</th>
+          </tr></thead>
+          <tbody id="votersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Votes Tab -->
+    <div class="tab-pane" id="tab-votes">
+      <div class="alert info" style="margin-bottom:1rem;">Vote-to-voter mapping is hidden for ballot secrecy. Only references and timestamps are shown.</div>
+      <div style="overflow:auto;">
+        <table class="admin-table">
+          <thead><tr>
+            <th>Reference</th><th>Timestamp</th><th>Candidate</th><th>Encrypted</th>
+          </tr></thead>
+          <tbody id="votesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- System Tab -->
+    <div class="tab-pane" id="tab-system">
+      <div class="section-title" style="margin-bottom:1rem;">System Controls</div>
+      <div style="display:flex;flex-direction:column;gap:12px;max-width:400px;">
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;">
+          <div style="font-weight:500;margin-bottom:4px;">Add Demo Votes</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:10px;">Simulate 10 random votes for demo purposes.</div>
+          <button class="btn-submit" onclick="addDemoVotes()" style="padding:8px 20px;font-size:14px;">Add Demo Votes</button>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;">
+          <div style="font-weight:500;margin-bottom:4px;">Reset Election</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:10px;">Clear all votes and reset voter status. Voter registrations are kept.</div>
+          <button class="btn-submit" onclick="resetElection()" style="background:rgba(255,82,82,.15);border:1px solid #ff5252;color:#ff5252;padding:8px 20px;font-size:14px;">Reset Votes</button>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;">
+          <div style="font-weight:500;margin-bottom:4px;">Full Reset</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:10px;">Clear all data including voter registrations. Demo data will be reseeded.</div>
+          <button class="btn-submit" onclick="fullReset()" style="background:rgba(255,82,82,.15);border:1px solid #ff5252;color:#ff5252;padding:8px 20px;font-size:14px;">Full Reset</button>
+        </div>
+      </div>
+      <div id="sys-alert" style="margin-top:1rem;max-width:400px;"></div>
+    </div>
+
+    <div style="margin-top:1.5rem;">
+      <button class="btn-submit" onclick="loadData()" style="background:var(--card2);color:var(--text);font-size:13px;padding:8px 18px;">🔄 Refresh</button>
+      <button class="btn-submit" onclick="logout()" style="background:var(--card2);color:var(--red);font-size:13px;padding:8px 18px;margin-left:8px;">Logout</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="../js/db.js"></script>
+<script>
+function doLogin() {
+  const u=document.getElementById('adminUser').value;
+  const p=document.getElementById('adminPass').value;
+  if (u==='admin'&&p==='admin123') {
+    document.getElementById('loginGate').style.display='none';
+    document.getElementById('adminDash').style.display='block';
+    loadData();
+  } else {
+    document.getElementById('login-alert').innerHTML='<div class="alert error">Invalid credentials. Try admin/admin123</div>';
+  }
+}
+
+function logout() {
+  document.getElementById('loginGate').style.display='block';
+  document.getElementById('adminDash').style.display='none';
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-pane').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function loadData() {
+  const voters=DB.getVoters();
+  const votes=DB.getVotes();
+  const voted=voters.filter(v=>v.voted).length;
+
+  document.getElementById('stat-reg').textContent=voters.length;
+  document.getElementById('stat-votes').textContent=votes.length;
+  document.getElementById('stat-voted').textContent=voted;
+  document.getElementById('stat-pending').textContent=voters.length-voted;
+
+  // voters table
+  document.getElementById('votersBody').innerHTML=voters.map(v=>`<tr>
+    <td style="font-family:monospace;color:var(--accent);">${v.id}</td>
+    <td>${v.name}</td>
+    <td>${v.constituency||'—'}</td>
+    <td>${v.dob||'—'}</td>
+    <td>${v.faceRegistered?'<span class="status-pill voted">✓ Enrolled</span>':'<span class="status-pill pending">Pending</span>'}</td>
+    <td>${v.voted?'<span class="status-pill voted">Voted</span>':'<span class="status-pill registered">Not Yet</span>'}</td>
+  </tr>`).join('');
+
+  // votes table
+  document.getElementById('votesBody').innerHTML=votes.map(v=>`<tr>
+    <td style="font-family:monospace;color:var(--accent);">${v.ref}</td>
+    <td style="font-size:13px;color:var(--text2);">${new Date(v.time).toLocaleString('en-IN')}</td>
+    <td>${CANDIDATES[v.candidateIdx]?CANDIDATES[v.candidateIdx].name:'?'}</td>
+    <td style="font-family:monospace;font-size:11px;color:var(--text2);">AES256:****</td>
+  </tr>`).join('');
+}
+
+function addDemoVotes() {
+  for(let i=0;i<10;i++){
+    const idx=Math.floor(Math.random()*4);
+    const fakeId='DEMO'+Math.random().toString(36).substring(2,7).toUpperCase();
+    const votes=DB.getVotes();
+    votes.push({voterId:fakeId,candidateIdx:idx,ref:'EVT-'+Math.random().toString(36).substring(2,8).toUpperCase(),time:new Date().toISOString()});
+    DB.saveVotes(votes);
+  }
+  document.getElementById('sys-alert').innerHTML='<div class="alert success">10 demo votes added.</div>';
+  loadData();
+  setTimeout(()=>document.getElementById('sys-alert').innerHTML='',3000);
+}
+
+function resetElection() {
+  if(!confirm('Reset all votes? Voter registrations will be kept.'))return;
+  DB.saveVotes([]);
+  const voters=DB.getVoters().map(v=>({...v,voted:false}));
+  DB.saveVoters(voters);
+  document.getElementById('sys-alert').innerHTML='<div class="alert success">All votes cleared. Voters reset.</div>';
+  loadData();
+}
+
+function fullReset() {
+  if(!confirm('Full reset? All data will be cleared.'))return;
+  localStorage.removeItem('sv_voters');
+  localStorage.removeItem('sv_votes');
+  seedDemoData();
+  document.getElementById('sys-alert').innerHTML='<div class="alert success">Full reset done. Demo data reseeded.</div>';
+  loadData();
+}
+
+document.getElementById('adminUser').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+document.getElementById('adminPass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+</script>
+</body>
+</html>

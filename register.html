@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Register Voter — SmartVote</title>
+<link rel="stylesheet" href="../css/style.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><div class="brand-icon">🗳</div><span>Smart<b>Vote</b></span></div>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="register.html" class="active">Register</a>
+    <a href="vote.html">Vote</a>
+    <a href="results.html">Results</a>
+    <a href="admin.html">Admin</a>
+  </div>
+  <div class="demo-badge">🎓 College Demo</div>
+</nav>
+
+<div class="page-header">
+  <h1>Voter Registration</h1>
+  <p>Register your details and enroll your face for biometric verification</p>
+</div>
+
+<div style="padding: 2rem 3rem; max-width: 800px;">
+
+  <div class="steps-bar">
+    <div class="step-item">
+      <div class="step-num active" id="sn1">1</div>
+      <div class="step-label">Personal Info</div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-num" id="sn2">2</div>
+      <div class="step-label">Face Capture</div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-num" id="sn3">3</div>
+      <div class="step-label">Confirm</div>
+    </div>
+  </div>
+
+  <!-- Step 1: Info -->
+  <div id="step1">
+    <div class="section-title">Personal Information</div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="fullname" placeholder="e.g. Arjun Reddy"/>
+      </div>
+      <div class="form-group">
+        <label>Voter ID / Aadhaar (last 4 digits)</label>
+        <input type="text" id="voterid" placeholder="e.g. VTR001" maxlength="10"/>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Date of Birth</label>
+        <input type="date" id="dob"/>
+      </div>
+      <div class="form-group">
+        <label>Constituency</label>
+        <select id="constituency">
+          <option value="">Select constituency</option>
+          <option>Kakinada East</option>
+          <option>Kakinada West</option>
+          <option>Peddapuram</option>
+          <option>Ramachandrapuram</option>
+          <option>Amalapuram</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Mobile Number</label>
+      <input type="tel" id="mobile" placeholder="+91 98765 43210" maxlength="13"/>
+    </div>
+    <div id="step1-alert"></div>
+    <button class="btn-submit" onclick="goStep2()">Next: Face Capture →</button>
+  </div>
+
+  <!-- Step 2: Face -->
+  <div id="step2" style="display:none;">
+    <div class="section-title">Face Enrollment</div>
+    <p class="text-muted" style="margin-bottom:1rem;">Position your face in the frame and click "Capture". In a real system this would store a biometric template — here we simulate it.</p>
+
+    <div class="camera-box" id="camBox">
+      <div class="cam-scan" id="scanBar"></div>
+      <div id="camPlaceholder">
+        <div class="camera-placeholder">📷</div>
+        <div class="camera-hint">Click "Start Camera" below</div>
+      </div>
+      <video id="camVideo" style="display:none;" autoplay playsinline muted></video>
+      <canvas id="camCanvas" style="display:none;"></canvas>
+    </div>
+
+    <div id="camStatus" class="cam-status idle">Camera not started</div>
+    <br>
+
+    <div style="display:flex;gap:12px;margin-top:1rem;flex-wrap:wrap;">
+      <button class="btn-submit" onclick="startCamera()" id="btnCam">📷 Start Camera</button>
+      <button class="btn-submit" onclick="capturePhoto()" id="btnCapture" disabled style="background:linear-gradient(135deg,#00b894,#00e676);">✅ Capture Face</button>
+      <button class="btn-submit" onclick="retake()" id="btnRetake" style="display:none;background:rgba(255,82,82,.2);border:1px solid #ff5252;color:#ff5252;">↺ Retake</button>
+    </div>
+
+    <div id="step2-alert" style="margin-top:1rem;"></div>
+    <br>
+    <button class="btn-submit" id="btnNext2" onclick="goStep3()" disabled style="margin-top:0.5rem;">Next: Confirm →</button>
+  </div>
+
+  <!-- Step 3: Confirm -->
+  <div id="step3" style="display:none;">
+    <div class="section-title">Confirm Registration</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><div class="text-muted" style="font-size:12px;">Full Name</div><div id="conf-name" style="font-size:15px;margin-top:2px;"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Voter ID</div><div id="conf-id" style="font-size:15px;margin-top:2px;font-family:monospace;color:var(--accent);"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Date of Birth</div><div id="conf-dob" style="font-size:15px;margin-top:2px;"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Constituency</div><div id="conf-const" style="font-size:15px;margin-top:2px;"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Mobile</div><div id="conf-mob" style="font-size:15px;margin-top:2px;"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Face Enrolled</div><div style="font-size:15px;margin-top:2px;" class="text-green">✓ Captured</div></div>
+      </div>
+    </div>
+    <div id="step3-alert"></div>
+    <div style="display:flex;gap:12px;">
+      <button class="btn-submit" onclick="showStep(2)" style="background:var(--card2);color:var(--text);">← Back</button>
+      <button class="btn-submit" onclick="submitRegistration()">✅ Complete Registration</button>
+    </div>
+  </div>
+
+  <!-- Success -->
+  <div id="step-success" style="display:none;text-align:center;padding:2rem 0;">
+    <div style="font-size:64px;margin-bottom:1rem;">🎉</div>
+    <h2 style="font-family:var(--font-head);font-size:1.8rem;margin-bottom:0.5rem;">Registration Successful!</h2>
+    <p class="text-muted" style="margin-bottom:1.5rem;">Your voter profile has been created and face biometric enrolled.</p>
+    <div class="ref-box" id="success-ref" style="max-width:320px;margin:0 auto 1.5rem;"></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <a href="vote.html" class="btn-submit" style="display:inline-block;">🗳 Go Vote Now</a>
+      <a href="register.html" class="btn-submit" onclick="location.reload()" style="display:inline-block;background:var(--card2);color:var(--text);">Register Another</a>
+    </div>
+  </div>
+
+</div>
+
+<script src="../js/db.js"></script>
+<script>
+let photoTaken = false;
+let stream = null;
+
+function showStep(n) {
+  [1,2,3,'success'].forEach(s => {
+    const el = document.getElementById('step'+s); if(el) el.style.display='none';
+  });
+  document.getElementById('step'+n).style.display='block';
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('sn'+i); if(!el) return;
+    el.className = 'step-num ' + (i < n ? 'done' : i == n ? 'active' : '');
+  });
+}
+
+function goStep2() {
+  const name = document.getElementById('fullname').value.trim();
+  const id = document.getElementById('voterid').value.trim();
+  const dob = document.getElementById('dob').value;
+  const const_ = document.getElementById('constituency').value;
+  const mob = document.getElementById('mobile').value.trim();
+  const alert_ = document.getElementById('step1-alert');
+  if (!name||!id||!dob||!const_||!mob) { alert_.innerHTML='<div class="alert error">Please fill all fields.</div>'; return; }
+  if (DB.getVoterById(id)) { alert_.innerHTML='<div class="alert error">Voter ID already registered.</div>'; return; }
+  alert_.innerHTML='';
+  showStep(2);
+}
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:true});
+    const video = document.getElementById('camVideo');
+    video.srcObject = stream;
+    document.getElementById('camPlaceholder').style.display='none';
+    video.style.display='block';
+    document.getElementById('camStatus').textContent='Camera active — position your face';
+    document.getElementById('camStatus').className='cam-status scanning';
+    document.getElementById('scanBar').classList.add('active');
+    document.getElementById('btnCapture').disabled=false;
+    document.getElementById('btnCam').disabled=true;
+  } catch(e) {
+    // camera not available — simulate
+    document.getElementById('camStatus').textContent='Camera not available — simulating face enrollment';
+    document.getElementById('camStatus').className='cam-status scanning';
+    document.getElementById('btnCapture').disabled=false;
+    document.getElementById('btnCam').disabled=true;
+    setTimeout(()=>autoCapture(),1200);
+  }
+}
+
+function autoCapture() {
+  photoTaken=true;
+  document.getElementById('camStatus').textContent='✓ Face captured (simulated)';
+  document.getElementById('camStatus').className='cam-status verified';
+  document.getElementById('scanBar').classList.remove('active');
+  document.getElementById('btnNext2').disabled=false;
+  document.getElementById('camPlaceholder').innerHTML='<div style="font-size:48px">✅</div><div style="font-size:13px;color:#00e676;margin-top:8px;">Face Enrolled</div>';
+}
+
+function capturePhoto() {
+  const video = document.getElementById('camVideo');
+  const canvas = document.getElementById('camCanvas');
+  if (video.style.display!=='none' && video.readyState>=2) {
+    canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+    canvas.getContext('2d').drawImage(video,0,0);
+    video.style.display='none';
+    canvas.style.display='block';
+    if (stream) { stream.getTracks().forEach(t=>t.stop()); }
+  }
+  photoTaken=true;
+  document.getElementById('camStatus').textContent='✓ Face captured successfully!';
+  document.getElementById('camStatus').className='cam-status verified';
+  document.getElementById('scanBar').classList.remove('active');
+  document.getElementById('btnCapture').disabled=true;
+  document.getElementById('btnRetake').style.display='inline-block';
+  document.getElementById('btnNext2').disabled=false;
+  document.getElementById('step2-alert').innerHTML='<div class="alert success">Face biometric enrolled ✓</div>';
+}
+
+function retake() {
+  photoTaken=false;
+  document.getElementById('camCanvas').style.display='none';
+  document.getElementById('camVideo').style.display='none';
+  document.getElementById('camPlaceholder').innerHTML='<div class="camera-placeholder">📷</div><div class="camera-hint">Click "Start Camera" below</div>';
+  document.getElementById('camPlaceholder').style.display='';
+  document.getElementById('camStatus').textContent='Camera not started';
+  document.getElementById('camStatus').className='cam-status idle';
+  document.getElementById('btnCam').disabled=false;
+  document.getElementById('btnCapture').disabled=true;
+  document.getElementById('btnRetake').style.display='none';
+  document.getElementById('btnNext2').disabled=true;
+  document.getElementById('step2-alert').innerHTML='';
+}
+
+function goStep3() {
+  if (!photoTaken) { document.getElementById('step2-alert').innerHTML='<div class="alert error">Please capture your face first.</div>'; return; }
+  document.getElementById('conf-name').textContent=document.getElementById('fullname').value;
+  document.getElementById('conf-id').textContent=document.getElementById('voterid').value;
+  document.getElementById('conf-dob').textContent=document.getElementById('dob').value;
+  document.getElementById('conf-const').textContent=document.getElementById('constituency').value;
+  document.getElementById('conf-mob').textContent=document.getElementById('mobile').value;
+  showStep(3);
+}
+
+function submitRegistration() {
+  const voter = {
+    id: document.getElementById('voterid').value.trim(),
+    name: document.getElementById('fullname').value.trim(),
+    dob: document.getElementById('dob').value,
+    constituency: document.getElementById('constituency').value,
+    mobile: document.getElementById('mobile').value.trim(),
+    faceRegistered: true,
+    voted: false,
+    registeredAt: new Date().toISOString()
+  };
+  DB.addVoter(voter);
+  document.getElementById('success-ref').textContent='Voter ID: ' + voter.id;
+  showStep('success');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cast Vote — SmartVote</title>
+<link rel="stylesheet" href="../css/style.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><div class="brand-icon">🗳</div><span>Smart<b>Vote</b></span></div>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="register.html">Register</a>
+    <a href="vote.html" class="active">Vote</a>
+    <a href="results.html">Results</a>
+    <a href="admin.html">Admin</a>
+  </div>
+  <div class="demo-badge">🎓 College Demo</div>
+</nav>
+
+<div class="page-header">
+  <h1>Cast Your Vote</h1>
+  <p>Verify your identity with face recognition, then select your candidate</p>
+</div>
+
+<div style="padding:2rem 3rem;max-width:800px;">
+
+  <div class="steps-bar">
+    <div class="step-item"><div class="step-num active" id="sn1">1</div><div class="step-label">Enter ID</div></div>
+    <div class="step-line"></div>
+    <div class="step-item"><div class="step-num" id="sn2">2</div><div class="step-label">Face Verify</div></div>
+    <div class="step-line"></div>
+    <div class="step-item"><div class="step-num" id="sn3">3</div><div class="step-label">Select Candidate</div></div>
+    <div class="step-line"></div>
+    <div class="step-item"><div class="step-num" id="sn4">4</div><div class="step-label">Confirm</div></div>
+  </div>
+
+  <!-- Step 1: Enter ID -->
+  <div id="step1">
+    <div class="section-title">Enter Voter ID</div>
+    <p class="text-muted" style="margin-bottom:1.2rem;">Enter your registered Voter ID. Demo IDs: <span style="color:var(--accent);font-family:monospace;">VTR001, VTR002, VTR003</span></p>
+    <div class="form-group" style="max-width:320px;">
+      <label>Voter ID</label>
+      <input type="text" id="voter-id-input" placeholder="e.g. VTR001" style="text-transform:uppercase;"/>
+    </div>
+    <div id="step1-alert"></div>
+    <button class="btn-submit" onclick="checkVoter()">Verify ID →</button>
+  </div>
+
+  <!-- Step 2: Face Recognition -->
+  <div id="step2" style="display:none;">
+    <div class="section-title">Face Recognition Verification</div>
+    <div class="alert info" style="margin-bottom:1rem;">👤 Voter: <strong id="voter-name-display"></strong> | ID: <span id="voter-id-display" style="font-family:monospace;color:var(--accent);"></span></div>
+    <p class="text-muted" style="margin-bottom:1rem;">Look into the camera for face verification. The system will match your live face against your enrolled biometric.</p>
+
+    <div class="camera-box" id="camBox2" style="max-width:360px;">
+      <div class="cam-scan" id="scanBar2"></div>
+      <div id="cam2Placeholder">
+        <div class="camera-placeholder">👤</div>
+        <div class="camera-hint">Click "Start Verification"</div>
+      </div>
+      <video id="camVideo2" style="display:none;" autoplay playsinline muted></video>
+    </div>
+
+    <div id="camStatus2" class="cam-status idle" style="margin:8px 0;">Camera not started</div>
+    <div id="matchScore" style="margin:10px 0;display:none;">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:4px;">Match Confidence</div>
+      <div style="background:var(--card2);border-radius:8px;height:10px;width:100%;max-width:360px;overflow:hidden;">
+        <div id="matchBar" style="height:100%;width:0%;background:var(--accent);border-radius:8px;transition:width 1.2s;"></div>
+      </div>
+      <div id="matchPct" style="font-size:14px;color:var(--accent);margin-top:4px;font-family:monospace;"></div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:1rem;flex-wrap:wrap;">
+      <button class="btn-submit" onclick="startVerification()" id="btnVerify">👁 Start Verification</button>
+    </div>
+    <div id="step2-alert" style="margin-top:1rem;"></div>
+  </div>
+
+  <!-- Step 3: Select Candidate -->
+  <div id="step3" style="display:none;">
+    <div class="section-title">Select Your Candidate</div>
+    <p class="text-muted" style="margin-bottom:1rem;">Choose one candidate. Your vote is secret and anonymous.</p>
+    <div class="candidates-grid" id="candidateGrid"></div>
+    <div id="step3-alert"></div>
+    <button class="btn-submit" onclick="goStep4()" id="btnNext3" disabled>Review Selection →</button>
+  </div>
+
+  <!-- Step 4: Confirm -->
+  <div id="step4" style="display:none;">
+    <div class="section-title">Confirm Your Vote</div>
+    <div class="alert info" style="margin-bottom:1rem;">⚠ Once submitted, your vote cannot be changed.</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><div class="text-muted" style="font-size:12px;">Voter Name</div><div id="conf4-name" style="margin-top:2px;font-size:15px;"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Voter ID</div><div id="conf4-id" style="margin-top:2px;font-size:15px;font-family:monospace;color:var(--accent);"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Candidate</div><div id="conf4-cand" style="margin-top:2px;font-size:15px;font-weight:500;"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Party</div><div id="conf4-party" style="margin-top:2px;font-size:15px;"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Timestamp</div><div id="conf4-time" style="margin-top:2px;font-size:13px;font-family:monospace;"></div></div>
+        <div><div class="text-muted" style="font-size:12px;">Encryption</div><div style="margin-top:2px;font-size:13px;color:var(--green);">AES-256 (simulated)</div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;">
+      <button class="btn-submit" onclick="showStep(3)" style="background:var(--card2);color:var(--text);">← Change</button>
+      <button class="btn-submit" onclick="submitVote()">✅ Submit Vote</button>
+    </div>
+  </div>
+
+  <!-- Success -->
+  <div id="step-success" style="display:none;text-align:center;padding:2rem 0;">
+    <div style="font-size:64px;margin-bottom:1rem;">🗳</div>
+    <h2 style="font-family:var(--font-head);font-size:2rem;color:var(--green);margin-bottom:0.5rem;">Vote Recorded!</h2>
+    <p class="text-muted" style="margin-bottom:1rem;">Your vote has been encrypted, anonymized, and recorded.</p>
+    <div class="ref-box" id="success-ref" style="max-width:380px;margin:0 auto 0.5rem;"></div>
+    <p class="text-muted" style="font-size:12px;margin-bottom:1.5rem;">Keep this reference number for audit verification.</p>
+    <a href="results.html" class="btn-submit" style="display:inline-block;">📊 View Live Results</a>
+  </div>
+
+</div>
+
+<script src="../js/db.js"></script>
+<script>
+let currentVoter = null;
+let selectedCandIdx = -1;
+let stream2 = null;
+
+function showStep(n) {
+  [1,2,3,4,'success'].forEach(s => {
+    const el=document.getElementById('step'+s); if(el)el.style.display='none';
+  });
+  document.getElementById('step'+n).style.display='block';
+  [1,2,3,4].forEach(i=>{
+    const el=document.getElementById('sn'+i); if(!el)return;
+    el.className='step-num '+(i<n?'done':i==n?'active':'');
+  });
+}
+
+function checkVoter() {
+  const id = document.getElementById('voter-id-input').value.trim().toUpperCase();
+  const voter = DB.getVoterById(id);
+  const alert_ = document.getElementById('step1-alert');
+  if (!voter) { alert_.innerHTML='<div class="alert error">Voter ID not found. Please register first.</div>'; return; }
+  if (DB.hasVoted(id)) { alert_.innerHTML='<div class="alert error">This voter has already cast their vote.</div>'; return; }
+  if (!voter.faceRegistered) { alert_.innerHTML='<div class="alert error">Face not enrolled. Please re-register.</div>'; return; }
+  currentVoter = voter;
+  document.getElementById('voter-name-display').textContent = voter.name;
+  document.getElementById('voter-id-display').textContent = voter.id;
+  showStep(2);
+}
+
+async function startVerification() {
+  document.getElementById('btnVerify').disabled=true;
+  document.getElementById('camStatus2').textContent='Starting camera...';
+  document.getElementById('camStatus2').className='cam-status scanning';
+  document.getElementById('scanBar2').classList.add('active');
+
+  try {
+    stream2 = await navigator.mediaDevices.getUserMedia({video:true});
+    const video=document.getElementById('camVideo2');
+    video.srcObject=stream2;
+    document.getElementById('cam2Placeholder').style.display='none';
+    video.style.display='block';
+    document.getElementById('camStatus2').textContent='Scanning face... please look straight';
+  } catch(e) {}
+
+  // Simulate face matching after 3 seconds
+  setTimeout(()=>{
+    if(stream2) { stream2.getTracks().forEach(t=>t.stop()); }
+    const video=document.getElementById('camVideo2');
+    video.style.display='none';
+    document.getElementById('cam2Placeholder').style.display='flex';
+    document.getElementById('cam2Placeholder').innerHTML='<div style="font-size:48px">✅</div><div style="font-size:13px;color:#00e676;margin-top:8px;">Face Verified</div>';
+    document.getElementById('scanBar2').classList.remove('active');
+
+    // show match bar animation
+    document.getElementById('matchScore').style.display='block';
+    const pct = 92 + Math.floor(Math.random()*7);
+    setTimeout(()=>{
+      document.getElementById('matchBar').style.width=pct+'%';
+      document.getElementById('matchPct').textContent=pct+'% match — VERIFIED';
+    },100);
+
+    document.getElementById('camStatus2').textContent='✓ Identity verified successfully!';
+    document.getElementById('camStatus2').className='cam-status verified';
+    document.getElementById('step2-alert').innerHTML='<div class="alert success">Face matched — Welcome, '+currentVoter.name+'!</div>';
+
+    setTimeout(()=>{ loadCandidates(); showStep(3); }, 1500);
+  }, 3000);
+}
+
+function loadCandidates() {
+  const grid=document.getElementById('candidateGrid');
+  grid.innerHTML='';
+  CANDIDATES.forEach((c,i)=>{
+    grid.innerHTML+=`
+    <div class="candidate-card" onclick="selectCandidate(this,${i})">
+      <div class="cand-avatar" style="background:${c.color}22;color:${c.color};">${c.initials}</div>
+      <div class="cand-name">${c.name}</div>
+      <div class="cand-party">${c.party}</div>
+      <div class="cand-symbol">${c.symbol}</div>
+    </div>`;
+  });
+}
+
+function selectCandidate(el, idx) {
+  document.querySelectorAll('.candidate-card').forEach(c=>{
+    c.classList.remove('selected');
+    const m=c.querySelector('.selected-mark'); if(m) m.remove();
+  });
+  el.classList.add('selected');
+  el.insertAdjacentHTML('beforeend','<div class="selected-mark">✓ SELECTED</div>');
+  selectedCandIdx=idx;
+  document.getElementById('btnNext3').disabled=false;
+  document.getElementById('step3-alert').innerHTML='';
+}
+
+function goStep4() {
+  if (selectedCandIdx<0) { document.getElementById('step3-alert').innerHTML='<div class="alert error">Please select a candidate.</div>'; return; }
+  const c=CANDIDATES[selectedCandIdx];
+  document.getElementById('conf4-name').textContent=currentVoter.name;
+  document.getElementById('conf4-id').textContent=currentVoter.id;
+  document.getElementById('conf4-cand').textContent=c.name+' '+c.symbol;
+  document.getElementById('conf4-party').textContent=c.party;
+  document.getElementById('conf4-time').textContent=new Date().toLocaleString('en-IN');
+  showStep(4);
+}
+
+function submitVote() {
+  DB.castVote(currentVoter.id, selectedCandIdx);
+  const votes=DB.getVotes();
+  const ref=votes[votes.length-1].ref;
+  document.getElementById('success-ref').textContent='Reference: '+ref;
+  showStep('success');
+}
+</script>
+</body>
+</html>

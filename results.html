@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Election Results — SmartVote</title>
+<link rel="stylesheet" href="../css/style.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><div class="brand-icon">🗳</div><span>Smart<b>Vote</b></span></div>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="register.html">Register</a>
+    <a href="vote.html">Vote</a>
+    <a href="results.html" class="active">Results</a>
+    <a href="admin.html">Admin</a>
+  </div>
+  <div class="demo-badge">🎓 College Demo</div>
+</nav>
+
+<div class="page-header">
+  <h1>Live Election Results</h1>
+  <p>Real-time vote tally — updates automatically every 5 seconds</p>
+</div>
+
+<div class="results-wrap">
+
+  <!-- Summary Stats -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:2rem;">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">TOTAL VOTES</div>
+      <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--accent);" id="totalVotes">0</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">REGISTERED</div>
+      <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--text);" id="totalReg">0</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">TURNOUT</div>
+      <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--green);" id="turnout">0%</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">LEADING</div>
+      <div style="font-family:var(--font-head);font-size:1.2rem;font-weight:700;color:var(--amber);" id="leading">—</div>
+    </div>
+  </div>
+
+  <!-- Bar chart results -->
+  <div class="section-title">Candidate-wise Tally</div>
+  <div id="resultBars" style="margin-bottom:2rem;"></div>
+
+  <!-- Charts -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;">
+      <div style="font-size:14px;font-weight:500;margin-bottom:1rem;">Vote Distribution</div>
+      <canvas id="pieChart" height="200"></canvas>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;">
+      <div style="font-size:14px;font-weight:500;margin-bottom:1rem;">Vote Count Comparison</div>
+      <canvas id="barChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- Audit Trail -->
+  <div class="section-title">Recent Audit Log</div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:auto;">
+    <table class="admin-table" id="auditTable">
+      <thead><tr>
+        <th>Reference</th><th>Timestamp</th><th>Status</th>
+      </tr></thead>
+      <tbody id="auditBody"></tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:1rem;display:flex;gap:12px;flex-wrap:wrap;">
+    <button class="btn-submit" onclick="refreshData()">🔄 Refresh Now</button>
+    <a href="vote.html" class="btn-submit" style="display:inline-block;background:var(--card2);color:var(--text);">🗳 Cast a Vote</a>
+  </div>
+</div>
+
+<script src="../js/db.js"></script>
+<script>
+let pieChart, barChart2;
+const COLORS = ['#0072ff','#00c6ff','#00e676','#ffca28'];
+
+function refreshData() {
+  const tallies = DB.getTallies();
+  const total = tallies.reduce((a,b)=>a+b,0);
+  const voters = DB.getVoters();
+  const reg = voters.length;
+  document.getElementById('totalVotes').textContent=total;
+  document.getElementById('totalReg').textContent=reg;
+  const turnout = reg>0 ? Math.round(total/reg*100) : 0;
+  document.getElementById('turnout').textContent=turnout+'%';
+  const maxIdx=tallies.indexOf(Math.max(...tallies));
+  document.getElementById('leading').textContent=total>0?CANDIDATES[maxIdx].name.split(' ')[0]:'—';
+
+  // bars
+  const barsEl=document.getElementById('resultBars');
+  barsEl.innerHTML='';
+  const sorted=[...tallies.map((v,i)=>({v,i}))].sort((a,b)=>b.v-a.v);
+  sorted.forEach(({v,i})=>{
+    const c=CANDIDATES[i];
+    const pct=total>0?Math.round(v/total*100):0;
+    const isWinner=i===maxIdx&&total>0;
+    barsEl.innerHTML+=`
+    <div class="result-row">
+      <div class="result-header">
+        <span class="result-name">${c.symbol} ${c.name} — ${c.party} ${isWinner?'<span class="winner-badge">LEADING</span>':''}</span>
+        <span class="result-votes">${v} votes (${pct}%)</span>
+      </div>
+      <div class="result-track">
+        <div class="result-fill" style="width:${pct}%;background:${COLORS[i]};"></div>
+      </div>
+    </div>`;
+  });
+
+  // pie
+  if (!pieChart) {
+    pieChart=new Chart(document.getElementById('pieChart'),{
+      type:'doughnut',
+      data:{labels:CANDIDATES.map(c=>c.name),datasets:[{data:tallies,backgroundColor:COLORS,borderWidth:2,borderColor:'#131929'}]},
+      options:{plugins:{legend:{labels:{color:'#8892b0',font:{size:11}}}},cutout:'60%'}
+    });
+  } else {
+    pieChart.data.datasets[0].data=tallies;
+    pieChart.update();
+  }
+
+  if (!barChart2) {
+    barChart2=new Chart(document.getElementById('barChart'),{
+      type:'bar',
+      data:{labels:CANDIDATES.map(c=>c.name.split(' ')[0]),datasets:[{label:'Votes',data:tallies,backgroundColor:COLORS,borderRadius:6}]},
+      options:{plugins:{legend:{display:false}},scales:{y:{ticks:{color:'#8892b0',stepSize:1},grid:{color:'rgba(255,255,255,.05)'}},x:{ticks:{color:'#8892b0'}}}}
+    });
+  } else {
+    barChart2.data.datasets[0].data=tallies;
+    barChart2.update();
+  }
+
+  // audit
+  const votes=DB.getVotes().slice().reverse().slice(0,10);
+  const tbody=document.getElementById('auditBody');
+  tbody.innerHTML=votes.map(v=>`<tr>
+    <td style="font-family:monospace;color:var(--accent);">${v.ref}</td>
+    <td style="color:var(--text2);font-size:13px;">${new Date(v.time).toLocaleString('en-IN')}</td>
+    <td><span class="status-pill voted">Recorded</span></td>
+  </tr>`).join('');
+}
+
+refreshData();
+setInterval(refreshData, 5000);
+</script>
+</body>
+</html>
